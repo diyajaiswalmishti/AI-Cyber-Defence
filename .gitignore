@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+dataset/raw/
+
+# PyCharm settings
+.idea/
+
+# Python model files (except our trained model)
+*.joblib
+!ai_model/cyber_defence_rf.joblib
