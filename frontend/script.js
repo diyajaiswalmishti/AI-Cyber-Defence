@@ -1,10 +1,11 @@
+
 "use strict";
 
 /* ------------------------------------------------------------------
-   CONFIGURATION: change these when you deploy
+   CONFIGURATION
 ------------------------------------------------------------------- */
 const API_BASE_URL = "https://ai-cyber-defence-2.onrender.com";
-const UPLOAD_FIELD = "file"; // must match the UploadFile parameter name in your FastAPI /predict route
+const UPLOAD_FIELD = "file";
 
 const TEXTURE_URL = "https://cdn.jsdelivr.net/npm/three-globe@2.31.0/example/img/";
 const CLASSES = [
@@ -36,6 +37,34 @@ function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} bytes`;
   if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+/* Parse SQLite timestamps as UTC and display them in IST. */
+function parseTimestamp(value) {
+  if (!value) return null;
+
+  let timestamp = String(value).trim();
+
+  if (!timestamp.includes("T")) {
+    timestamp = timestamp.replace(" ", "T");
+  }
+
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp);
+
+  const date = new Date(
+    hasTimezone ? timestamp : `${timestamp}Z`
+  );
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatIST(date, options) {
+  if (!date) return "No timestamp";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    ...options,
+    timeZone: "Asia/Kolkata"
+  }).format(date);
 }
 
 function animateNumber(node, value) {
@@ -88,7 +117,9 @@ async function request(path, options = {}, timeout = 0) {
   return body;
 }
 
-/* Turns the backend's records into one shape, whichever common naming it uses. */
+/* ------------------------------------------------------------------
+   HISTORY DATA NORMALISATION
+------------------------------------------------------------------- */
 const simplify = (text) => String(text).toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function firstValue(record, keys) {
@@ -119,13 +150,14 @@ function normalise(record) {
   const counts = readCounts(record);
   const records = firstValue(record, ["records_analysed", "records_analyzed", "total_records", "record_count", "records"]);
   const stamp = firstValue(record, ["timestamp", "created_at", "analysed_at", "analyzed_at", "uploaded_at", "date"]);
-  const date = stamp ? new Date(typeof stamp === "string" ? stamp.replace(" ", "T") : stamp) : null;
+  const date = parseTimestamp(stamp);
+
   return {
     id: firstValue(record, ["analysis_id", "id"]),
     filename: firstValue(record, ["filename", "file_name", "file"]) || "Unnamed file",
     records: records !== null ? Number(records) : counts ? counts.reduce((a, b) => a + b, 0) : null,
     counts,
-    date: date && !Number.isNaN(date.getTime()) ? date : null
+    date
   };
 }
 
@@ -227,8 +259,8 @@ function renderHistory() {
     const time = element("time");
     if (entry.date) {
       time.append(
-        element("b", { text: entry.date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) }),
-        entry.date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+        element("b", { text: formatIST(entry.date, { day: "numeric", month: "short", year: "numeric" }) }),
+        formatIST(entry.date, { hour: "2-digit", minute: "2-digit", hour12: true })
       );
     } else time.textContent = "No timestamp";
 
@@ -268,7 +300,15 @@ function renderDashboard(problem) {
 
   $("recent-list").replaceChildren(...(history.length
     ? history.slice(0, 4).map((entry) => {
-      const when = entry.date ? entry.date.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : `ID ${entry.id ?? "—"}`;
+      const when = entry.date
+        ? formatIST(entry.date, {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+          })
+        : `ID ${entry.id ?? "—"}`;
       const row = element("li", {}, [
         element("div", { className: "row" }, [element("b", { text: entry.filename, title: entry.filename }), element("span", { text: formatNumber(entry.records) })]),
         element("small", { text: when })
@@ -519,7 +559,7 @@ function glowDot(ctx, x, y, radius, color, alpha) {
   ctx.globalAlpha = 1;
 }
 
-/* Detection points follow the class shares of an analysis. Positions are illustrative. */
+/* Detection points are illustrative positions, not live packet locations. */
 function radarPoints(counts) {
   if (!counts) return Array(16).fill("#4ff0ff");
   const total = counts.reduce((a, b) => a + b, 0) || 1;
@@ -552,7 +592,6 @@ function drawRadar(ctx, width, height, time, counts, speed) {
     ctx.lineTo(cx + Math.cos(angle) * radius * 0.9, cy + Math.sin(angle) * radius * 0.9);
     ctx.stroke();
   }
-  // Counter-rotating violet arcs
   ctx.lineWidth = 3;
   ctx.strokeStyle = "rgba(184,112,255,.9)";
   [0, 2.1, 4.2].forEach((offset) => {
@@ -607,7 +646,6 @@ function drawTopology(ctx, width, height, time) {
   const live = state.online === true;
   const [fx, fy] = at(TOPOLOGY_NODES.forest);
 
-  // The forest: a cloud of small interlinked nodes around the model
   const random = seededRandom(913);
   const trees = Array.from({ length: 46 }, (_, i) => {
     const angle = i * 2.39996 + time * 0.045;
@@ -750,7 +788,7 @@ function createEarth() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   } catch {
-    return null; // No WebGL: the page keeps its gradient background
+    return null;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 
@@ -802,7 +840,6 @@ function createEarth() {
     globe.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.0036, 5), trailMaterial(palette[index % palette.length], 0.16 + (index % 5) * 0.03, index * 0.37, 0.24)));
   });
 
-  // Pulsating network points
   const hubGeometry = new THREE.BufferGeometry().setFromPoints(HUBS.map((hub) => place(hub, 1.012)));
   const hubUniforms = { uTime: clock, uSize: { value: 30 } };
   globe.add(new THREE.Points(hubGeometry, new THREE.ShaderMaterial({
@@ -817,14 +854,12 @@ function createEarth() {
       }`
   })));
 
-  // Orbital pathways
   [[1.34, 1.32, 0.35, "#4ff0ff", 0.07], [1.5, 1.75, -0.5, "#a45cff", 0.05], [1.68, 1.45, 0.12, "#3d7bff", 0.035]].forEach(([radius, rx, ry, colour, speed], index) => {
     const orbit = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.0032, 5, 220), trailMaterial(colour, speed, index * 0.4, 0.2));
     orbit.rotation.set(rx, ry, 0);
     root.add(orbit);
   });
 
-  // Floating particles
   const random = seededRandom(77);
   const positions = [], colours = [];
   for (let i = 0; i < 1100; i++) {
@@ -843,7 +878,6 @@ function createEarth() {
   }));
   scene.add(particles);
 
-  // Each page has its own camera composition: x, y as screen fractions, r in pixels
   const composition = (width, height) => {
     const small = width <= 760;
     if (state.view === "analyse") return small ? { x: 0.5, y: 1, r: width * 0.6 } : { x: 0.1, y: 0.98, r: height * 0.5 };
@@ -927,7 +961,6 @@ window.addEventListener("hashchange", () => {
   if (name !== "main") showView(name, true);
 });
 
-// The header gains a solid backing once content scrolls beneath it
 window.addEventListener("scroll", () => {
   document.body.style.setProperty("--bar", window.scrollY > 24 ? 1 : 0);
 }, { passive: true });
