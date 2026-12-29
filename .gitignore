@@ -230,3 +230,9 @@ dataset/raw/
 # Python model files (except our trained model)
 *.joblib
 !ai_model/cyber_defence_rf.joblib
+
+# Local database and temporary test files
+cyber_defence.db
+attack_test_sample.csv
+test_sample.csv
+sentinel-source-code.zip

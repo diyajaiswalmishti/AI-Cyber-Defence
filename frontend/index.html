@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04061a">
+  <meta name="description" content="Sentinel AI classifies network traffic datasets as BENIGN, FTP-Patator or SSH-Patator with a Random Forest model.">
+  <title>Sentinel AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Michroma&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-view="dashboard">
+
+  <!-- Icon library -->
+  <svg width="0" height="0" class="icon-library" aria-hidden="true">
+    <defs>
+      <linearGradient id="brand-gradient" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#4ff0ff"/><stop offset=".55" stop-color="#3d7bff"/><stop offset="1" stop-color="#a45cff"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-mark" viewBox="0 0 40 40"><path d="M20 3 35 9v11c0 8.500-6.200 14-15 17C11.200 34 5 28.500 5 20V9z" fill="none" stroke="url(#brand-gradient)" stroke-width="2"/><circle cx="20" cy="19" r="7.500" fill="none" stroke="url(#brand-gradient)" stroke-width="1.500"/><circle cx="20" cy="19" r="2.500" fill="#4ff0ff"/><path d="M20 19 26 13" stroke="#4ff0ff" stroke-width="1.500"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9S9 6 12 3z"/></symbol>
+    <symbol id="i-analyse" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 16a4 4 0 1 1 4-4"/><path d="M12 12 19 5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.500 5.800M4 12l-1.500-2.500M4 12l2.500-1.500"/><path d="M12 7.500V12l3 2"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7.500 8.500 12 4l4.500 4.500"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.500-4L3 9.500M3 4.500v5h5M4 13a8 8 0 0 0 14.500 4l2.500-2.500M21 19.500v-5h-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </svg>
+
+  <!-- Living background -->
+  <div class="nebula" aria-hidden="true"></div>
+  <canvas id="earth-canvas" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#dashboard" data-go="dashboard" aria-label="Sentinel AI, dashboard">
+      <svg aria-hidden="true"><use href="#i-mark"/></svg>
+      <span>Sentinel AI</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#dashboard" data-go="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg>Dashboard</a>
+      <a href="#analyse" data-go="analyse"><svg class="icon" aria-hidden="true"><use href="#i-analyse"/></svg>Analysis</a>
+      <a href="#history" data-go="history"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>History</a>
+    </nav>
+    <button id="system-status" class="status-pill" type="button" data-state="checking" title="Check the connection again">
+      <span class="dot" aria-hidden="true"></span><span id="system-status-text" aria-live="polite">Connecting</span>
+    </button>
+  </header>
+
+  <main id="main">
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view is-active" aria-labelledby="title-dashboard">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1 id="title-dashboard" tabindex="-1">Sentinel<br><span>AI</span></h1>
+          <p class="tagline">AI-powered intelligent network traffic analysis and cyber defence system</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#analyse" data-go="analyse">Analyse a CSV<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-ghost" href="#history" data-go="history">Open history</a>
+          </div>
+        </div>
+
+        <figure class="radar">
+          <canvas id="radar-canvas" role="img" aria-label="Rotating radar showing the class mix of the latest analysis"></canvas>
+          <figcaption id="radar-caption">Waiting for your first analysis</figcaption>
+        </figure>
+
+        <dl class="stat-strip glass" aria-label="Totals from saved analyses">
+          <div><dt>Analyses saved</dt><dd id="stat-analyses">—</dd></div>
+          <div><dt>Records analysed</dt><dd id="stat-records">—</dd></div>
+          <div class="c-benign"><dt>BENIGN</dt><dd id="stat-benign">—</dd></div>
+          <div class="c-ftp"><dt>FTP-Patator</dt><dd id="stat-ftp">—</dd></div>
+          <div class="c-ssh"><dt>SSH-Patator</dt><dd id="stat-ssh">—</dd></div>
+        </dl>
+      </div>
+
+      <div id="offline-notice" class="notice" role="status" hidden>
+        <div>
+          <strong>The backend isn't answering</strong>
+          <p id="offline-text"></p>
+        </div>
+        <button id="retry-connection" class="btn btn-ghost" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Try again</button>
+      </div>
+
+      <div class="console glass">
+        <section class="cell cell-topology" aria-labelledby="h-topology">
+          <header><h2 id="h-topology">How traffic moves through Sentinel</h2><p>Your dataset enters the API, the Random Forest votes, and the summary is saved.</p></header>
+          <canvas id="topology-canvas" role="img" aria-label="Network diagram: CSV dataset to FastAPI to Random Forest to three classes, with results saved in SQLite"></canvas>
+        </section>
+
+        <section class="cell cell-distribution" aria-labelledby="h-distribution">
+          <header><h2 id="h-distribution">Traffic distribution</h2><p>All saved analyses combined.</p></header>
+          <div class="donut">
+            <canvas id="distribution-chart" role="img" aria-label="Doughnut chart of traffic classes"></canvas>
+            <div class="donut-centre"><b id="distribution-total">—</b><span>records</span></div>
+          </div>
+          <ul id="distribution-legend" class="legend"></ul>
+        </section>
+
+        <section class="cell cell-activity" aria-labelledby="h-activity">
+          <header><h2 id="h-activity">Records per analysis</h2><p>The latest 12 uploads, oldest to newest.</p></header>
+          <div class="chart-box">
+            <canvas id="activity-chart" role="img" aria-label="Stacked bar chart of records per analysis"></canvas>
+            <p id="activity-empty" class="chart-empty">Loading saved analyses…</p>
+          </div>
+        </section>
+
+        <section class="cell cell-recent" aria-labelledby="h-recent">
+          <header><h2 id="h-recent">Recent analyses</h2></header>
+          <ul id="recent-list" class="recent"></ul>
+          <a class="text-link" href="#history" data-go="history">See the full history<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </section>
+
+        <section class="cell cell-model" aria-labelledby="h-model">
+          <header><h2 id="h-model">Detection model</h2></header>
+          <p class="model-name">Random Forest</p>
+          <p class="model-text">Combines the votes of many decision trees to label each row of your CSV. It does not monitor live packets.</p>
+          <ul class="class-tags"><li class="c-benign">BENIGN</li><li class="c-ftp">FTP-Patator</li><li class="c-ssh">SSH-Patator</li></ul>
+        </section>
+
+        <section class="cell cell-links" aria-labelledby="h-links">
+          <h2 id="h-links" class="sr-only">Connections</h2>
+          <dl>
+            <div id="conn-backend" data-state="checking"><dt><span class="dot"></span>FastAPI backend</dt><dd id="conn-backend-text">Checking</dd></div>
+            <div id="conn-database" data-state="checking"><dt><span class="dot"></span>SQLite database</dt><dd id="conn-database-text">Checking</dd></div>
+            <div id="conn-model" data-state="checking"><dt><span class="dot"></span>Model service</dt><dd id="conn-model-text">Checking</dd></div>
+            <div data-state="address"><dt>API address</dt><dd id="conn-address"></dd></div>
+          </dl>
+        </section>
+      </div>
+    </section>
+
+    <!-- ANALYSIS -->
+    <section id="view-analyse" class="view" aria-labelledby="title-analyse" hidden>
+      <div class="analyse-layout">
+        <div class="page-intro">
+          <h1 id="title-analyse" tabindex="-1">Analyse traffic</h1>
+          <p>Upload a CSV of network flow records. The model labels every row as BENIGN, FTP-Patator or SSH-Patator, then saves a summary to your history.</p>
+        </div>
+
+        <div class="upload-stage">
+          <form id="upload-form" class="upload glass" novalidate>
+            <label id="dropzone" class="dropzone" for="file-input">
+              <input id="file-input" type="file" accept=".csv,text/csv">
+              <span class="upload-orb" aria-hidden="true"><i></i><i></i><i></i><svg class="icon"><use href="#i-upload"/></svg></span>
+              <strong id="dropzone-title">Drop your CSV here</strong>
+              <span class="dropzone-hint">or click to choose a file</span>
+            </label>
+            <div class="upload-bar">
+              <div id="file-chip" class="file-chip" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+                <span class="file-meta"><b id="file-name"></b><small id="file-size"></small></span>
+                <button id="file-remove" class="icon-btn" type="button" aria-label="Remove file"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+              </div>
+              <p id="file-none" class="file-none">No file selected</p>
+              <button id="analyse-button" class="btn btn-primary btn-scan" type="submit" disabled>Analyse traffic</button>
+            </div>
+            <p id="upload-error" class="form-error" role="alert" hidden></p>
+          </form>
+
+          <div id="processing" class="processing glass" role="status" hidden>
+            <canvas id="processing-canvas" aria-hidden="true"></canvas>
+            <div>
+              <strong>Classifying your records</strong>
+              <p id="processing-file"></p>
+              <p class="elapsed"><span id="processing-time">0.0</span> seconds elapsed</p>
+              <div class="beam" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <article id="report" class="report glass" aria-labelledby="report-finding" hidden>
+        <header class="report-head">
+          <div>
+            <p class="report-file"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span id="report-filename"></span></p>
+            <h2 id="report-finding" tabindex="-1"></h2>
+          </div>
+          <dl class="report-ids">
+            <div><dt>Analysis ID</dt><dd id="report-id"></dd></div>
+            <div><dt>Records analysed</dt><dd id="report-records"></dd></div>
+          </dl>
+        </header>
+        <div id="report-bar" class="share-bar share-bar-lg" aria-hidden="true"></div>
+        <div class="report-body">
+          <div class="donut">
+            <canvas id="report-chart" role="img" aria-label="Doughnut chart of this analysis by class"></canvas>
+            <div class="donut-centre"><b id="report-total"></b><span>records</span></div>
+          </div>
+          <div id="report-classes" class="report-classes"></div>
+        </div>
+        <section id="report-evaluation" class="report-section" hidden>
+          <h3>Evaluation returned by the backend</h3>
+          <dl id="evaluation-list" class="evaluation"></dl>
+        </section>
+        <section class="report-section">
+          <h3>Prediction preview</h3>
+          <div id="prediction-preview" class="preview" tabindex="0" role="region" aria-label="Prediction preview"></div>
+        </section>
+        <footer class="actions">
+          <button id="analyse-another" class="btn btn-primary" type="button">Analyse another file</button>
+          <a class="btn btn-ghost" href="#history" data-go="history">Open history</a>
+        </footer>
+      </article>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="view-history" class="view" aria-labelledby="title-history" hidden>
+      <div class="history-head">
+        <div class="page-intro">
+          <h1 id="title-history" tabindex="-1">Analysis history</h1>
+          <p id="history-summary">Every analysis saved in your SQLite database.</p>
+        </div>
+        <button id="history-refresh" class="btn btn-ghost" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+      </div>
+      <div id="history-loading" class="timeline-loading" role="status"><span class="sr-only">Loading history</span><i></i><i></i><i></i></div>
+      <div id="history-empty" class="state glass" hidden>
+        <h2>No analyses yet</h2><p>Upload your first CSV and its summary will appear here.</p>
+        <a class="btn btn-primary" href="#analyse" data-go="analyse">Analyse a CSV</a>
+      </div>
+      <div id="history-error" class="state glass" role="alert" hidden>
+        <h2>History couldn't load</h2><p id="history-error-text"></p>
+        <button id="history-retry" class="btn btn-primary" type="button">Try again</button>
+      </div>
+      <ol id="history-list" class="timeline" hidden></ol>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
