@@ -3,7 +3,7 @@
 /* ------------------------------------------------------------------
    CONFIGURATION: change these when you deploy
 ------------------------------------------------------------------- */
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "https://ai-cyber-defence-d8al.onrender.com";
 const UPLOAD_FIELD = "file"; // must match the UploadFile parameter name in your FastAPI /predict route
 
 const TEXTURE_URL = "https://cdn.jsdelivr.net/npm/three-globe@2.31.0/example/img/";
